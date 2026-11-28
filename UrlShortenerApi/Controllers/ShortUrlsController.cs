@@ -1,3 +1,36 @@
+
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using UrlShortenerApi.Data;
+using UrlShortenerApi.Dtos;
+using UrlShortenerApi.Models;
+
+namespace UrlShortenerApi.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class ShortUrlsController : ControllerBase
+    {
+        private readonly AppDbContext _context;
+
+        public ShortUrlsController(AppDbContext context)
+        {
+            _context = context;
+        }
+
+        private string BuildShortUrl(string shortCode)
+        {
+            return $"{Request.Scheme}://{Request.Host}/go/{shortCode}";
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<object>>> GetAll()
+        {
+            var urls = await _context.ShortUrls.ToListAsync();
+
+            var result = urls.Select(x => new
+            {
+                x.Id,
                 x.OriginalUrl,
                 x.ShortCode,
                 ShortUrl = BuildShortUrl(x.ShortCode),
@@ -9,18 +42,31 @@
         }
 
         [HttpPost]
-        public async Task<ActionResult<object>> Create(CreateShortUrlRequest request)
+        public async Task<ActionResult<object>> Create(
+            CreateShortUrlRequest request)
         {
-            if (request == null || string.IsNullOrWhiteSpace(request.OriginalUrl))
+            if (request == null ||
+                string.IsNullOrWhiteSpace(request.OriginalUrl))
+            {
                 return BadRequest("الرابط مطلوب");
+            }
 
             var originalUrl = request.OriginalUrl.Trim();
-            if (!Uri.TryCreate(originalUrl, UriKind.Absolute, out var parsedUrl) ||
-                (parsedUrl.Scheme != Uri.UriSchemeHttp && parsedUrl.Scheme != Uri.UriSchemeHttps))
-                return BadRequest("يجب إدخال رابط صحيح يبدأ بـ http:// أو https://");
+
+            if (!Uri.TryCreate(
+                    originalUrl,
+                    UriKind.Absolute,
+                    out var parsedUrl) ||
+                (parsedUrl.Scheme != Uri.UriSchemeHttp &&
+                 parsedUrl.Scheme != Uri.UriSchemeHttps))
+            {
+                return BadRequest(
+                    "يجب إدخال رابط صحيح يبدأ بـ http:// أو https://");
+            }
 
             var existing = await _context.ShortUrls
-                .FirstOrDefaultAsync(x => x.OriginalUrl == originalUrl);
+                .FirstOrDefaultAsync(
+                    x => x.OriginalUrl == originalUrl);
 
             if (existing != null)
             {
@@ -36,11 +82,15 @@
             }
 
             string shortCode;
+
             do
             {
-                shortCode = Guid.NewGuid().ToString("N").Substring(0, 6);
+                shortCode = Guid.NewGuid()
+                    .ToString("N")
+                    .Substring(0, 6);
             }
-            while (await _context.ShortUrls.AnyAsync(x => x.ShortCode == shortCode));
+            while (await _context.ShortUrls
+                .AnyAsync(x => x.ShortCode == shortCode));
 
             var shortUrl = new ShortUrl
             {
