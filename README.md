@@ -1,124 +1,116 @@
 
 # 🔗 URL Shortener System
 
-### A URL Shortening Application Built with ASP.NET Core
+### ASP.NET Core Web API | C# · Entity Framework Core · PostgreSQL
 
-**C# | ASP.NET Core Web API | Entity Framework Core | PostgreSQL**
+A URL shortening application developed by **Omar Allozi**. It stores original URLs, generates unique short codes, redirects visitors to their destinations, and records how many times each short link has been opened.
 
-A URL shortening application developed by **Omar Allozi** using C# and ASP.NET Core.
+## ✨ Features
 
-The system converts long URLs into shorter, manageable links, handles redirection to original destinations, and tracks link usage through a database-driven backend.
+- Create a short link for an HTTP or HTTPS URL.
+- Return the existing short link when the same original URL is submitted again.
+- List stored URLs with their creation timestamps and click counts.
+- Redirect visitors to the original destination and increment the click counter.
+- Persist link data with Entity Framework Core and PostgreSQL.
+- Explore API operations through Swagger UI in the development environment.
 
----
+## 🛠 Technology Stack
 
-## 🚀 Key Features
-
-### 🔗 URL Shortening
-- Generate shortened links from long URLs
-- Create unique short URL identifiers
-- Store original and shortened URLs
-
-### 🔄 Automatic Redirection
-- Redirect short links to their original URLs
-- Handle URL lookup through the backend
-
-### 📊 Click Tracking
-- Track the number of visits to shortened links
-- Store link usage information
-- Support basic link analytics
-
-### 🌐 RESTful API
-- Backend API developed with ASP.NET Core
-- Structured HTTP request handling
-- Integration with database operations
-
-### 🗄️ Database Integration
-- PostgreSQL for persistent storage
-- Entity Framework Core for data access
-- Organized management of URL records
-
-### 💻 Web Interface
-- Simple interface for submitting long URLs
-- Display generated shortened links
-- User-friendly link creation workflow
-
----
-
-## 🛠️ Technology Stack
-
-| Layer | Technologies |
-|------|--------------|
-| Programming Language | C# |
-| Backend | ASP.NET Core Web API |
+| Category | Technology |
+| --- | --- |
+| Language | C# |
+| API Framework | ASP.NET Core Web API |
 | ORM | Entity Framework Core |
-| Database | PostgreSQL |
-| API Architecture | REST APIs |
-| Frontend | HTML, CSS, JavaScript |
-| Version Control | Git, GitHub |
+| Database | PostgreSQL (Npgsql provider) |
+| API Documentation | Swagger (development only) |
+| Source Control | Git & GitHub |
 
----
-
-## 🏗️ System Architecture
-
-The system uses a database-driven backend architecture.
+## 🔄 How It Works
 
 ```text
-           Web Interface
-                 |
-                 v
-         ASP.NET Core API
-                 |
-                 v
-       Application Logic
-                 |
-                 v
-      Entity Framework Core
-                 |
-                 v
-            PostgreSQL
+Submit a long URL
+        ↓
+POST /api/ShortUrls
+        ↓
+Generate a 6-character code and save it in PostgreSQL
+        ↓
+Receive a short link: https://your-domain/go/abc123
+        ↓
+GET /go/abc123
+        ↓
+Increment ClickCount → Redirect to the original URL
 ```
 
-### URL Redirection Workflow
+## 🌐 API Endpoints
 
-```text
-User opens short URL
-          |
-          v
-ASP.NET Core receives request
-          |
-          v
-Find original URL in database
-          |
-          v
-Update click tracking
-          |
-          v
-Redirect to original URL
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/ShortUrls` | List all stored shortened URLs and click counts |
+| `POST` | `/api/ShortUrls` | Create a short URL or return an existing one |
+| `GET` | `/go/{shortCode}` | Redirect to the original URL and increment click count |
+
+### Create a short URL
+
+**Request**
+
+```http
+POST /api/ShortUrls
+Content-Type: application/json
 ```
 
----
+```json
+{
+  "originalUrl": "https://example.com/a/long/path"
+}
+```
 
-## 💻 Getting Started
+**Example response** (illustrative code, ID, and timestamp):
+
+```json
+{
+  "id": 1,
+  "originalUrl": "https://example.com/a/long/path",
+  "shortCode": "abc123",
+  "shortUrl": "https://your-domain/go/abc123",
+  "createdAt": "2026-11-28T00:00:00Z",
+  "clickCount": 0
+}
+```
+
+### List short URLs
+
+```http
+GET /api/ShortUrls
+```
+
+Returns an array of stored links, including `id`, `originalUrl`, `shortCode`, `shortUrl`, `createdAt`, and `clickCount`.
+
+### Open a short URL
+
+```http
+GET /go/abc123
+```
+
+- **Found:** increments `ClickCount` and returns an HTTP redirect to the original URL.
+- **Not found:** responds with `404 Not Found` and `Short URL not found.`
+
+## 💻 Run Locally
 
 ### Prerequisites
 
-Before running the project, install:
-
-- .NET SDK compatible with the project
+- A compatible .NET SDK (check `UrlShortenerApi.csproj` for the target framework)
 - PostgreSQL
 - Git
-- A code editor such as Visual Studio or VS Code
+- EF Core CLI tooling if applying migrations from the command line
 
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/alshawq/url-shortener-system.git
-cd url-shortener-system
+cd url-shortener-system/UrlShortenerApi
 ```
 
-### 2. Restore Dependencies
-
-Navigate to the folder containing the project's `.csproj` file.
+### 2. Restore dependencies
 
 ```bash
 dotnet restore
@@ -126,83 +118,78 @@ dotnet restore
 
 ### 3. Configure PostgreSQL
 
-Create a PostgreSQL database for the application.
+The app reads the connection string named `DefaultConnection` from ASP.NET Core configuration. Configure it locally through **user secrets** or an environment variable, rather than committing passwords to GitHub.
 
-Configure the connection string according to the database settings used in the project.
-
-Example connection string format:
+Example environment-variable name:
 
 ```text
-Host=localhost;Port=5432;Database=url_shortener;Username=postgres;Password=YOUR_PASSWORD
+ConnectionStrings__DefaultConnection
 ```
 
-The actual database name and configuration must match the application's source code.
+Example local connection-string format (replace placeholders with your own credentials):
 
-For security, never publish real passwords or production connection strings.
+```text
+Host=localhost;Port=5432;Database=UrlShortenerDb;Username=postgres;Password=YOUR_PASSWORD
+```
 
-### 4. Initialize the Database
+Database name is illustrative; use the database configured for your local environment.
 
-Apply any database initialization or Entity Framework Core migration steps required by the project.
+### 4. Apply existing EF Core migrations
 
-### 5. Run the Application
+If the EF Core CLI tool is installed and the repository migrations are compatible:
 
-From the directory containing the application project:
+```bash
+dotnet ef database update
+```
+
+### 5. Run the API
 
 ```bash
 dotnet run
 ```
 
-The local application URL depends on its launch configuration.
+The application URL and port depend on your local launch settings. Swagger UI is available at `/swagger` **only when the environment is `Development`**.
 
----
+The app also serves default and static files from `wwwroot` where they are present.
 
-## 📷 Screenshots
+## 📁 Project Structure
 
-Screenshots of the application can be added here:
+```text
+UrlShortenerApi/
+├── Controllers/
+│   ├── ShortUrlsController.cs
+│   └── RedirectController.cs
+├── Data/
+├── Dtos/
+├── Migrations/
+├── Models/
+├── Properties/
+├── wwwroot/
+├── Program.cs
+├── UrlShortenerApi.csproj
+├── UrlShortenerApi.http
+└── appsettings.json
+```
 
-- Main interface
-- URL generation
-- Shortened link result
-- Click tracking
+## 🔐 Notes
 
----
+- Use only HTTP/HTTPS destination URLs.
+- The example code checks whether a generated short code already exists before saving. For production use, enforce a **unique database index** on `ShortCode` to handle concurrent requests safely.
+- Public link creation and redirects may require rate limiting and abuse protection before production deployment.
+- Keep real database passwords and secrets out of source control.
+- Generated short links use `/go/{shortCode}`, matching the redirect route.
 
-## 🎯 Project Objectives
+## ✅ Status
 
-- Simplify sharing long URLs
-- Build a RESTful backend using C#
-- Practice database integration with PostgreSQL
-- Implement URL redirection workflows
-- Track shortened link usage
-- Develop maintainable web application components
-
----
-
-## ✅ Project Status
-
-**Completed**
-
-The project demonstrates practical backend development using ASP.NET Core, Entity Framework Core, and PostgreSQL.
-
----
+**Completed portfolio project.** The source code demonstrates an ASP.NET Core API, EF Core persistence, PostgreSQL integration, and redirect/click-tracking workflows.
 
 ## 👨‍💻 Developer
 
-**Omar Allozi**
+**Omar Allozi** — Full-Stack Developer, Amman, Jordan
 
-Full-Stack Developer  
-Amman, Jordan
-
-### Connect With Me
-
-**GitHub:**  
-https://github.com/alshawq
-
-**LinkedIn:**  
-https://www.linkedin.com/in/omar-allozi-612b69451
+- [GitHub](https://github.com/alshawq)
+- [LinkedIn](https://www.linkedin.com/in/omar-allozi-612b69451)
 
 ---
-
-⭐ Explore the repository to learn more about the implementation.
 
 **Developed by Omar Allozi**
