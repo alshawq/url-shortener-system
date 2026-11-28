@@ -1,4 +1,5 @@
-﻿let generatedLink = "";
+
+let generatedLink = "";
 
 async function shortenUrl() {
     const urlInput = document.getElementById("urlInput");
@@ -32,10 +33,12 @@ async function shortenUrl() {
             return;
         }
 
-        generatedLink = data.shortUrl.replace("https://localhost:7258/", "https://localhost:7258/go/");
+        // Use the short URL returned directly by the API
+        generatedLink = data.shortUrl;
         shortUrlOutput.value = generatedLink;
 
         messageBox.innerHTML = `<span class="success">تم إنشاء الرابط المختصر بنجاح</span>`;
+
     } catch (error) {
         messageBox.innerHTML = `<span class="error">تعذر الاتصال بالسيرفر</span>`;
         shortUrlOutput.value = "";
@@ -52,9 +55,11 @@ function copyGeneratedLink() {
         return;
     }
 
-    navigator.clipboard.writeText(shortUrlOutput.value).then(() => {
-        messageBox.innerHTML = `<span class="success">تم نسخ الرابط</span>`;
-    }).catch(() => {
-        messageBox.innerHTML = `<span class="error">فشل النسخ</span>`;
-    });
+    navigator.clipboard.writeText(shortUrlOutput.value)
+        .then(() => {
+            messageBox.innerHTML = `<span class="success">تم نسخ الرابط</span>`;
+        })
+        .catch(() => {
+            messageBox.innerHTML = `<span class="error">فشل النسخ</span>`;
+        });
 }
